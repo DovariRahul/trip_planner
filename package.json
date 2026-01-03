@@ -1,0 +1,14 @@
+{
+    "name": "trip-planner-root",
+    "version": "1.0.0",
+    "description": "Root package to manage Trip Planner App",
+    "scripts": {
+        "postinstall": "npm install --prefix server && npm install --prefix client",
+        "start": "concurrently \"npm start --prefix server\" \"npm run dev --prefix client\"",
+        "dev": "concurrently \"npm run dev --prefix server\" \"npm run dev --prefix client\""
+    },
+    "devDependencies": {
+        "concurrently": "^8.2.2",
+        "nodemon": "^3.1.11"
+    }
+}
