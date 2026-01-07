@@ -35,3 +35,4 @@ A personalized travel experience app featuring a chatbot, budget calculation, an
 - **Trip Planning**: Input your budget and preferences.
 - **Budget Calculation**: Automatic allocation of budget.
 - **Chatbot**: AI assistance for your trip (requires Stack AI API key).
+"# trip_planner" 
