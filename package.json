@@ -9,6 +9,9 @@
     },
     "devDependencies": {
         "concurrently": "^8.2.2",
-        "nodemon": "^3.1.11"
+        "nodemon": "^3.1.11",
+        "@remix-run/react": "^2.x.x",
+        "@remix-run/node": "^2.x.x",
+        "@remix-run/dev": "^2.x.x"
     }
 }
