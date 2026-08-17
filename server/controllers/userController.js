@@ -135,7 +135,7 @@ exports.getUserProfile = async (req, res) => {
             }
         }
 
-        await db.execute('UPDATE users SET last_active=NOW() WHERE email=?', [email]);
+        await db.execute('UPDATE users SET last_active=? WHERE email=?', [new Date(), email]);
         console.log("Returning user data to frontend");
         res.json({ user });
     } catch (err) {

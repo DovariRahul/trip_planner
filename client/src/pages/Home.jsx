@@ -15,7 +15,7 @@ const Icons = {
     Notebook: () => <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
 };
 
-const Sidebar = ({ isOpen, onClose, onChatClick, onProfileClick, onMapClick, onNotebookClick }) => (
+const Sidebar = ({ isOpen, onClose, onChatClick, onProfileClick, onMapClick, onNotebookClick, onLocSearchClick }) => (
     <>
         <div className={`sidebar-overlay ${isOpen ? 'show' : ''}`} onClick={onClose}></div>
         <div className={`sidebar ${isOpen ? 'mobile-open' : ''}`}>
@@ -59,6 +59,21 @@ const Sidebar = ({ isOpen, onClose, onChatClick, onProfileClick, onMapClick, onN
                     <Icons.Notebook /> Notebook
                 </button>
 
+                {/* ── Location Search nav item ── */}
+                <button
+                    onClick={onLocSearchClick}
+                    className="nav-item nav-item--location-search"
+                    style={{
+                        background: 'none', border: 'none', cursor: 'pointer',
+                        fontFamily: 'inherit', fontSize: '1rem', width: '100%', textAlign: 'left'
+                    }}
+                >
+                    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    Explore Places
+                </button>
+
                 <button
                     onClick={onProfileClick}
                     className="nav-item"
@@ -98,6 +113,184 @@ function Home() {
         includeAccommodation: true,
         includeActivities: true
     });
+
+    // ── Location Search State ──────────────────────────────────────
+    const [isLocSearchOpen, setIsLocSearchOpen] = useState(false);
+    const [locQuery, setLocQuery] = useState('');
+    const [locResults, setLocResults] = useState([]);
+    const [locLoading, setLocLoading] = useState(false);
+    const [locError, setLocError] = useState('');
+    const [addedPlaces, setAddedPlaces] = useState([]);
+
+    const FAMOUS_PLACE_TYPES = [
+        'tourism', 'historic', 'leisure', 'natural', 'amenity', 'attraction'
+    ];
+
+    const searchFamousPlaces = async () => {
+        if (!locQuery.trim()) return;
+        setLocLoading(true);
+        setLocError('');
+        setLocResults([]);
+
+        const CUSTOM_LOCATIONS = {
+            "hyderabad": [
+                { id: 'custom_hyd_1', name: "Charminar", type: "Monument", desc: "A massive iconic mosque with 4 minarets built in 1591.", guideName: "Raju", guidePhone: "+91-9876543210", img: "https://images.unsplash.com/photo-1590050752117-238cb0fb12b1?w=600&q=80" },
+                { id: 'custom_hyd_2', name: "Golconda Fort", type: "Fort", desc: "A massive historic fort known for its acoustics and architecture.", guideName: "Srinivas", guidePhone: "+91-9876543211", img: "https://images.unsplash.com/photo-1600018561014-a90e3cd60bc7?w=600&q=80" },
+                { id: 'custom_hyd_3', name: "Ramoji Film City", type: "Attraction", desc: "World's largest integrated film studio complex.", guideName: "Kishore", guidePhone: "+91-9876543212", img: "https://images.unsplash.com/photo-1596484552835-ebd1523f66b0?w=600&q=80" },
+                { id: 'custom_hyd_4', name: "Salar Jung Museum", type: "Museum", desc: "An art museum located at Dar-ul-Shifa, on the southern bank of the Musi River.", guideName: "Venkat", guidePhone: "+91-9876543213", img: "https://images.unsplash.com/photo-1579227114347-15d08fc37cae?w=600&q=80" }
+            ],
+            "goa": [
+                { id: 'custom_goa_1', name: "Baga Beach", type: "Beach", desc: "Famous for its vibrant nightlife and beach shacks.", guideName: "Anthony", guidePhone: "+91-9988776655", img: "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?w=600&q=80" },
+                { id: 'custom_goa_2', name: "Calangute Beach", type: "Beach", desc: "The largest and most popular beach in North Goa.", guideName: "Mario", guidePhone: "+91-9988776656", img: "https://images.unsplash.com/photo-1622308644420-a61a01c8a14b?w=600&q=80" },
+                { id: 'custom_goa_3', name: "Basilica of Bom Jesus", type: "Historic Site", desc: "A UNESCO World Heritage Site holding the mortal remains of St. Francis Xavier.", guideName: "John", guidePhone: "+91-9988776657", img: "https://images.unsplash.com/photo-1594954848074-ce444d934bb8?w=600&q=80" },
+                { id: 'custom_goa_4', name: "Dudhsagar Waterfalls", type: "Waterfall", desc: "A four-tiered waterfall located on the Mandovi River.", guideName: "Vikram", guidePhone: "+91-9988776658", img: "https://images.unsplash.com/photo-1616049257609-b1fffd194bc0?w=600&q=80" }
+            ],
+            "mumbai": [
+                { id: 'custom_mum_1', name: "Gateway of India", type: "Monument", desc: "An arch-monument built in the early 20th century.", guideName: "Amit", guidePhone: "+91-8877665544", img: "https://images.unsplash.com/photo-1570168007204-dfb528c6958f?w=600&q=80" },
+                { id: 'custom_mum_2', name: "Marine Drive", type: "Landmark", desc: "A 3.6-kilometre-long Promenade along the Netaji Subhash Chandra Bose Road.", guideName: "Rahul", guidePhone: "+91-8877665545", img: "https://images.unsplash.com/photo-1529253355930-ddbe423a2ac7?w=600&q=80" },
+                { id: 'custom_mum_3', name: "Chhatrapati Shivaji Terminus", type: "Historic Site", desc: "A historic railway terminus and UNESCO World Heritage Site.", guideName: "Kunal", guidePhone: "+91-8877665546", img: "https://images.unsplash.com/photo-1567157577867-05ccb134074d?w=600&q=80" }
+            ],
+            "ladakh": [
+                { id: 'custom_lad_1', name: "Pangong Lake", type: "Lake", desc: "A beautiful high grassland lake with striking blue waters.", guideName: "Dorje", guidePhone: "+91-7766554433", img: "https://images.unsplash.com/photo-1504109586052-7a51d3821034?w=600&q=80" },
+                { id: 'custom_lad_2', name: "Nubra Valley", type: "Valley", desc: "Known for its orchards, scenic vistas, and double-humped camels.", guideName: "Tenzin", guidePhone: "+91-7766554434", img: "https://unsplash.com/photos/a-camel-standing-in-the-middle-of-a-desert-3X_QamSCAfE/download?w=600" },
+                { id: 'custom_lad_3', name: "Magnetic Hill", type: "Landmark", desc: "A gravity hill located near Leh.", guideName: "Rigzin", guidePhone: "+91-7766554435", img: "https://images.unsplash.com/photo-1587520037583-b7b51b32b896?w=600&q=80" },
+                { id: 'custom_lad_4', name: "Khardung La", type: "Mountain Pass", desc: "One of the highest motorable passes in the world.", guideName: "Sonam", guidePhone: "+91-7766554436", img: "https://images.unsplash.com/photo-1563603417621-030ec6062f83?w=600&q=80" },
+                { id: 'custom_lad_5', name: "Tso Moriri", type: "Lake", desc: "A pristine high-altitude lake in the Changthang plateau.", guideName: "Jigme", guidePhone: "+91-7766554437", img: "https://images.unsplash.com/photo-1628186173005-7286d52549aa?w=600&q=80" },
+                { id: 'custom_lad_6', name: "Leh Palace", type: "Palace", desc: "A former royal palace overlooking the town of Leh.", guideName: "Tashi", guidePhone: "+91-7766554438", img: "https://images.unsplash.com/photo-1616782298284-cd9d268d0ee5?w=600&q=80" },
+                { id: 'custom_lad_7', name: "Zanskar Valley", type: "Valley", desc: "A remote and beautiful valley known for trekking and river rafting.", guideName: "Norbu", guidePhone: "+91-7766554439", img: "https://unsplash.com/photos/a-man-standing-on-top-of-a-snow-covered-mountain-08vSjE2WwZ8/download?w=600" }
+            ],
+            "delhi": [
+                { id: 'custom_del_1', name: "Red Fort", type: "Historic Site", desc: "A historic fort in the city of Delhi that served as the main residence of the Mughal Emperors.", guideName: "Sanjay", guidePhone: "+91-9955443322", img: "https://images.unsplash.com/photo-1587474260584-136574528ed5?w=600&q=80" },
+                { id: 'custom_del_2', name: "Qutub Minar", type: "Monument", desc: "A UNESCO World Heritage Site, it is a 73-metre tall soaring tower of victory.", guideName: "Ramesh", guidePhone: "+91-9955443323", img: "https://images.unsplash.com/photo-1605658252254-6ebbad1f58b0?w=600&q=80" },
+                { id: 'custom_del_3', name: "Humayun's Tomb", type: "Historic Site", desc: "The tomb of the Mughal Emperor Humayun, commissioned by his first wife.", guideName: "Kamal", guidePhone: "+91-9955443324", img: "https://images.unsplash.com/photo-1584857416954-1fe35d25cd23?w=600&q=80" }
+            ],
+            "kerala": [
+                { id: 'custom_ker_1', name: "Munnar", type: "Hill Station", desc: "A scenic hill station known for its rolling tea estates and cloudy peaks.", guideName: "Thomas", guidePhone: "+91-9876123450", img: "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?w=600&q=80" },
+                { id: 'custom_ker_2', name: "Alleppey (Alappuzha)", type: "Backwaters", desc: "Famous for its serene houseboat cruises along the rustic Kerala backwaters.", guideName: "Joseph", guidePhone: "+91-9876123451", img: "https://images.unsplash.com/photo-1601004143242-49daecc2f183?w=600&q=80" },
+                { id: 'custom_ker_3', name: "Thekkady", type: "Wildlife", desc: "Home to the Periyar National Park, an important tourist attraction in Kerala.", guideName: "George", guidePhone: "+91-9876123452", img: "https://images.unsplash.com/photo-1542456073-61f25e791404?w=600&q=80" }
+            ],
+            "andhra pradesh": [
+                { id: 'custom_ap_1', name: "Tirupati", type: "Holy City", desc: "Famous for the Tirumala Venkateswara Temple.", guideName: "Krishna", guidePhone: "+91-8899776650", img: "https://images.unsplash.com/photo-1643194017688-6d2ad31e9c52?w=600&q=80" },
+                { id: 'custom_ap_2', name: "Visakhapatnam (Vizag)", type: "City", desc: "Known for its beautiful beaches like RK Beach and scenic spots like Kailasagiri.", guideName: "Naidu", guidePhone: "+91-8899776651", img: "https://images.unsplash.com/photo-1598444743477-0a25fa7bb2de?w=600&q=80" },
+                { id: 'custom_ap_3', name: "Araku Valley", type: "Hill Station", desc: "A picturesque hill station with coffee plantations and waterfalls.", guideName: "Rao", guidePhone: "+91-8899776652", img: "https://images.unsplash.com/photo-1629817757303-128f110f0db5?w=600&q=80" },
+                { id: 'custom_ap_4', name: "Vijayawada", type: "City", desc: "Home to the Kanaka Durga Temple and Undavalli Caves.", guideName: "Prasad", guidePhone: "+91-8899776653", img: "https://images.unsplash.com/photo-1600018561014-a90e3cd60bc7?w=600&q=80" },
+                { id: 'custom_ap_5', name: "Amaravati", type: "Historic Site", desc: "Known for its ancient Buddhist sites.", guideName: "Venkat", guidePhone: "+91-8899776654", img: "https://images.unsplash.com/photo-1544256799-2eeb2aa80d07?w=600&q=80" },
+                { id: 'custom_ap_6', name: "Lepakshi", type: "Historic Site", desc: "Famous for its historic temple and hanging pillar.", guideName: "Ravi", guidePhone: "+91-8899776655", img: "https://images.unsplash.com/photo-1579227114347-15d08fc37cae?w=600&q=80" },
+                { id: 'custom_ap_7', name: "Srisailam", type: "Pilgrimage Site", desc: "A sacred pilgrimage site with the Mallikarjuna Temple.", guideName: "Siva", guidePhone: "+91-8899776656", img: "https://images.unsplash.com/photo-1582510003544-4d00b7f74220?w=600&q=80" }
+            ]
+        };
+
+        let normalizedQuery = locQuery.trim().toLowerCase();
+        
+        // Handle common misspellings or abbreviations
+        if (normalizedQuery === 'andra pradesh' || normalizedQuery === 'ap') {
+            normalizedQuery = 'andhra pradesh';
+        }
+
+        if (CUSTOM_LOCATIONS[normalizedQuery]) {
+            // Load custom predefined places for this city
+            setLocResults(CUSTOM_LOCATIONS[normalizedQuery].map(p => ({
+                ...p, // carry custom keys
+                display_name: p.name + ', ' + p.type + ', ' + normalizedQuery,
+                osm_id: p.id,
+                class: p.type.toLowerCase(),
+                isCustom: true
+            })));
+            setLocLoading(false);
+            return;
+        }
+
+        try {
+            // Step 1: Geocode the location to get bounding box
+            const geoRes = await axios.get(
+                `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(locQuery)}&format=json&limit=1`,
+                { headers: { 'Accept-Language': 'en' } }
+            );
+            if (!geoRes.data || geoRes.data.length === 0) {
+                setLocError('Location not found. Please try a different name.');
+                setLocLoading(false);
+                return;
+            }
+            const place = geoRes.data[0];
+            const { boundingbox } = place;
+            const viewbox = `${boundingbox[2]},${boundingbox[1]},${boundingbox[3]},${boundingbox[0]}`;
+
+            // Step 2: Search tourist attractions in that area
+            const touristRes = await axios.get(
+                `https://nominatim.openstreetmap.org/search?q=tourist+attraction&format=json&limit=20&viewbox=${viewbox}&bounded=1`,
+                { headers: { 'Accept-Language': 'en' } }
+            );
+
+            // Step 3: Fetch more results with broader category
+            const historicRes = await axios.get(
+                `https://nominatim.openstreetmap.org/search?q=historic+site&format=json&limit=20&viewbox=${viewbox}&bounded=1`,
+                { headers: { 'Accept-Language': 'en' } }
+            );
+
+            const combined = [...touristRes.data, ...historicRes.data];
+            // De-duplicate by osm_id and filter out the city itself
+            const seen = new Set();
+            const unique = combined.filter(p => {
+                if (seen.has(p.osm_id) || p.osm_id === place.osm_id) return false;
+                seen.add(p.osm_id);
+                return true;
+            });
+
+            // Fallback: if no results, show the city and nearby points
+            if (unique.length === 0) {
+                // Try a generic nearby search
+                const fallbackRes = await axios.get(
+                    `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(locQuery)}&format=json&limit=15&addressdetails=1`,
+                    { headers: { 'Accept-Language': 'en' } }
+                );
+                const fallback = fallbackRes.data
+                    .filter(p => p.type !== 'administrative' && p.class !== 'boundary')
+                    .slice(0, 10);
+                setLocResults(fallback.length > 0 ? fallback : [place]);
+            } else {
+                setLocResults(unique.slice(0, 12));
+            }
+        } catch (err) {
+            console.error('Location search error:', err);
+            setLocError('Failed to fetch places. Please check your connection and try again.');
+        } finally {
+            setLocLoading(false);
+        }
+    };
+
+    const handleAddPlace = (p) => {
+        const newPlace = {
+            name: p.name || p.display_name.split(',')[0],
+            fullAddress: p.display_name,
+            type: p.type || p.class || 'attraction',
+            lat: p.lat || null,
+            lon: p.lon || null,
+            id: p.osm_id || p.id,
+            desc: p.desc || null,
+            guideName: p.guideName || null,
+            guidePhone: p.guidePhone || null,
+            img: p.img || null
+        };
+        setAddedPlaces(prev => {
+            if (prev.find(ap => ap.id === newPlace.id)) return prev;
+            return [...prev, newPlace];
+        });
+        // Also add to itinerary for display in right column
+        setItinerary(prev => {
+            const list = prev || [];
+            if (list.find(i => i.osmId === newPlace.id)) return list;
+            return [
+                ...list,
+                {
+                    name: newPlace.name,
+                    type: newPlace.type.charAt(0).toUpperCase() + newPlace.type.slice(1),
+                    cost: 0,
+                    description: newPlace.desc || newPlace.fullAddress,
+                    osmId: newPlace.id
+                }
+            ];
+        });
+    };
 
     const [dashboardLocationName, setDashboardLocationName] = useState(null);
 
@@ -526,6 +719,7 @@ function Home() {
                     onProfileClick={() => { setIsProfileOpen(true); setIsSidebarOpen(false); }}
                     onMapClick={() => { handleMapClick(); setIsSidebarOpen(false); }}
                     onNotebookClick={() => { setIsNotebookOpen(true); setIsSidebarOpen(false); }}
+                    onLocSearchClick={() => { setIsLocSearchOpen(true); setLocQuery(''); setLocResults([]); setLocError(''); setIsSidebarOpen(false); }}
                 />
             )}
             <div className="main-content" style={{ position: 'relative' }}>
@@ -1319,6 +1513,27 @@ function Home() {
                                 </span>
                             ) : 'Plan My Trip'}
                         </button>
+
+                        {/* Added Places Summary */}
+                        {addedPlaces.length > 0 && (
+                            <div className="added-places-summary">
+                                <div className="added-places-header">
+                                    <span>📍 Places Added to Trip</span>
+                                    <button onClick={() => setAddedPlaces([])} className="clear-places-btn">Clear All</button>
+                                </div>
+                                <div className="added-places-list">
+                                    {addedPlaces.map((p, i) => (
+                                        <div key={p.id} className="added-place-tag">
+                                            <span>📌 {p.name}</span>
+                                            <button
+                                                onClick={() => setAddedPlaces(prev => prev.filter(ap => ap.id !== p.id))}
+                                                className="remove-tag-btn"
+                                            >✕</button>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
                     </div>
 
                     {/* Right Column: Results */}
@@ -1389,6 +1604,71 @@ function Home() {
                             </div>
                         )}
 
+                        {/* Location-Search Added Places in Right Column */}
+                        {addedPlaces.length > 0 && (
+                            <div style={{ marginTop: '2rem' }}>
+                                <div className="section-title">
+                                    <span>📍 Selected Places</span>
+                                    <span style={{ fontSize: '0.8rem', color: '#6b7280', fontWeight: 400 }}>{addedPlaces.length} place{addedPlaces.length > 1 ? 's' : ''}</span>
+                                </div>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
+                                    {addedPlaces.map((p, idx) => (
+                                        <div key={p.id} className="selected-place-card" style={{ flexDirection: 'column', alignItems: 'flex-start', padding: 0, overflow: 'hidden' }}>
+                                            
+                                            {/* Top Banner w/ Image (if provided) */}
+                                            {p.img && (
+                                                <div style={{ width: '100%', height: '140px', overflow: 'hidden', position: 'relative' }}>
+                                                    <img src={p.img} alt={p.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                                    <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.7) 0%, transparent 100%)' }}></div>
+                                                    <div style={{ position: 'absolute', bottom: '10px', left: '15px', color: 'white', fontWeight: 700, fontSize: '1.2rem', textShadow: '0 2px 4px rgba(0,0,0,0.5)' }}>
+                                                        {p.name}
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.8rem', padding: '1rem', width: '100%', boxSizing: 'border-box' }}>
+                                                {!p.img && (
+                                                    <div className="selected-place-icon">
+                                                        {idx % 5 === 0 ? '🏛️' : idx % 5 === 1 ? '🏖️' : idx % 5 === 2 ? '🌄' : idx % 5 === 3 ? '🎭' : '🗺️'}
+                                                    </div>
+                                                )}
+                                                <div style={{ flex: 1, minWidth: 0 }}>
+                                                    {!p.img && (
+                                                        <div style={{ fontWeight: 600, fontSize: '0.95rem', color: '#1f2937', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</div>
+                                                    )}
+                                                    <div style={{ fontSize: '0.78rem', color: '#6b7280', textTransform: 'capitalize', fontWeight: 600, marginTop: p.img ? 0 : '0.2rem' }}>{p.type}</div>
+                                                    
+                                                    {/* Description */}
+                                                    {p.desc && <div style={{ fontSize: '0.85rem', color: '#4b5563', marginTop: '0.4rem', lineHeight: 1.4 }}>{p.desc}</div>}
+                                                    
+                                                    {/* Guide Details */}
+                                                    {(p.guideName || p.guidePhone) && (
+                                                        <div style={{ marginTop: '0.7rem', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '8px', padding: '0.6rem 0.8rem' }}>
+                                                            <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#1d4ed8', textTransform: 'uppercase', marginBottom: '0.2rem' }}>Local Guide</div>
+                                                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', color: '#1e3a8a' }}>
+                                                                <span style={{ fontWeight: 600 }}>👨‍💼 {p.guideName}</span>
+                                                                {p.guidePhone && (
+                                                                    <>
+                                                                        <span style={{ color: '#93c5fd' }}>|</span>
+                                                                        <span>📞 <a href={`tel:${p.guidePhone}`} style={{ color: '#2563eb', textDecoration: 'none' }}>{p.guidePhone}</a></span>
+                                                                    </>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                                <button
+                                                    onClick={() => setAddedPlaces(prev => prev.filter(ap => ap.id !== p.id))}
+                                                    style={{ background: '#fee2e2', border: 'none', cursor: 'pointer', color: '#ef4444', fontSize: '1.2rem', padding: '0.3rem', borderRadius: '50%', flexShrink: 0, width: '30px', height: '30px', display: 'flex', alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start' }}
+                                                    title="Remove"
+                                                >✕</button>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
                     </div>
                 </div>
 
@@ -1396,6 +1676,127 @@ function Home() {
                 <div className="chatbot-overlay">
                     <Chatbot isOpenControlled={isChatOpen} setOpenControlled={setIsChatOpen} />
                 </div>
+
+                {/* ── Location Search Modal ──────────────────────────────── */}
+                {isLocSearchOpen && (
+                    <div className="loc-modal-overlay" onClick={() => setIsLocSearchOpen(false)}>
+                        <div className="loc-modal" onClick={e => e.stopPropagation()}>
+                            {/* Modal Header */}
+                            <div className="loc-modal-header">
+                                <div className="loc-modal-title">
+                                    <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                                    </svg>
+                                    <span>Explore Famous Places</span>
+                                </div>
+                                <button className="loc-modal-close" onClick={() => setIsLocSearchOpen(false)}>✕</button>
+                            </div>
+
+                            {/* Search Bar */}
+                            <div className="loc-search-bar">
+                                <input
+                                    id="loc-search-input"
+                                    type="text"
+                                    className="loc-search-input"
+                                    placeholder="Enter location (e.g. Hyderabad, Paris, Tokyo)"
+                                    value={locQuery}
+                                    onChange={e => setLocQuery(e.target.value)}
+                                    onKeyDown={e => { if (e.key === 'Enter') searchFamousPlaces(); }}
+                                    autoFocus
+                                />
+                                <button
+                                    id="loc-search-go-btn"
+                                    className="loc-search-go-btn"
+                                    onClick={searchFamousPlaces}
+                                    disabled={locLoading}
+                                >
+                                    {locLoading ? (
+                                        <svg className="animate-spin" width="18" height="18" fill="none" viewBox="0 0 24 24">
+                                            <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" opacity="0.25"/>
+                                            <path fill="currentColor" opacity="0.75" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+                                        </svg>
+                                    ) : (
+                                        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                        </svg>
+                                    )}
+                                    {locLoading ? 'Searching...' : 'Search'}
+                                </button>
+                            </div>
+
+                            {/* Quick Suggestions */}
+                            {locResults.length === 0 && !locLoading && !locError && (
+                                <div className="loc-quick-suggestions">
+                                    <p className="loc-suggestions-label">Popular destinations:</p>
+                                    <div className="loc-suggestion-chips">
+                                        {['Hyderabad', 'Mumbai', 'Delhi', 'Goa', 'Jaipur', 'Paris', 'Tokyo', 'New York'].map(city => (
+                                            <button
+                                                key={city}
+                                                className="loc-chip"
+                                                onClick={() => { setLocQuery(city); }}
+                                            >
+                                                {city}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Error Message */}
+                            {locError && (
+                                <div className="loc-error">
+                                    <span>⚠️</span> {locError}
+                                </div>
+                            )}
+
+                            {/* Results Grid */}
+                            {locResults.length > 0 && (
+                                <div className="loc-results-container">
+                                    <p className="loc-results-count">
+                                        Found <strong>{locResults.length}</strong> famous places near <strong>{locQuery}</strong>
+                                    </p>
+                                    <div className="loc-results-grid">
+                                        {locResults.map((p, idx) => {
+                                            const name = p.display_name.split(',')[0];
+                                            const subtext = p.display_name.split(',').slice(1, 3).join(',').trim();
+                                            const typeIcon = p.type === 'museum' ? '🏛️' : p.type === 'fort' ? '🏰' : p.type === 'temple' ? '⛪' : p.type === 'park' ? '🌳' : p.class === 'natural' ? '🌄' : p.class === 'leisure' ? '🎡' : p.class === 'tourism' ? '🗺️' : p.class === 'historic' ? '🏺' : '📍';
+                                            const isAdded = addedPlaces.some(ap => ap.id === p.osm_id);
+                                            return (
+                                                <div key={p.osm_id || idx} className={`loc-place-card ${isAdded ? 'loc-place-card--added' : ''}`}>
+                                                    <div className="loc-place-thumb">
+                                                        <span className="loc-place-emoji">{typeIcon}</span>
+                                                    </div>
+                                                    <div className="loc-place-info">
+                                                        <div className="loc-place-name">{name}</div>
+                                                        <div className="loc-place-sub">{subtext || p.type || p.class}</div>
+                                                        <div className="loc-place-tags">
+                                                            <span className="loc-tag">{p.class || 'place'}</span>
+                                                            {p.type && p.type !== p.class && <span className="loc-tag">{p.type}</span>}
+                                                        </div>
+                                                    </div>
+                                                    <button
+                                                        id={`select-place-${p.osm_id || idx}`}
+                                                        className={`loc-select-btn ${isAdded ? 'loc-select-btn--added' : ''}`}
+                                                        onClick={() => handleAddPlace(p)}
+                                                    >
+                                                        {isAdded ? '✓ Added' : '+ Select'}
+                                                    </button>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Footer */}
+                            <div className="loc-modal-footer">
+                                <span>Powered by OpenStreetMap · {addedPlaces.length} place{addedPlaces.length !== 1 ? 's' : ''} selected</span>
+                                <button className="loc-done-btn" onClick={() => setIsLocSearchOpen(false)}>Done</button>
+                            </div>
+                        </div>
+                    </div>
+                )}
 
                 {/* Contact Us Floating Button */}
                 <button
@@ -1582,8 +1983,6 @@ function Home() {
         </>
     );
 }
-axios.get(`${import.meta.env.VITE_API_URL}/api/trips`)
-    .then(res => console.log(res.data))
-    .catch(err => console.log(err));
+
 export default Home;
 

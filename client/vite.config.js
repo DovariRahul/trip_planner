@@ -5,16 +5,11 @@ import { defineConfig } from 'vite'
 export default defineConfig({
     plugins: [react()],
     server: {
-        host: true,
+        host: '0.0.0.0',
         port: 5173,
         proxy: {
             '/api': 'http://127.0.0.1:5000'
         },
-        allowedHosts: [
-            'valentin-dirgelike-noncommunally.ngrok-free.dev',
-            '.ngrok-free.dev',  // Allow all ngrok-free.dev subdomains
-            '.ngrok.io',        // Allow all ngrok.io subdomains (if using paid ngrok)
-            'localhost'
-        ]
+        middlewareMode: false
     }
 })
