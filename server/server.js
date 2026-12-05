@@ -1,7 +1,4 @@
 require("dotenv").config();
-const fs = require('fs');
-
-fs.writeFileSync('c:/trip_planner/server/startup_debug.txt', 'Server script started executing...\n');
 const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
