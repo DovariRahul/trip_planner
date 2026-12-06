@@ -1,16 +1,28 @@
-require("dotenv").config();
+const fs = require('fs');
+const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '.env') });
+
 const express = require('express');
 const cors = require('cors');
-const dotenv = require('dotenv');
 const tripRoutes = require('./routes/tripRoutes');
 
-dotenv.config();
-
 const app = express();
-const PORT = process.env.PORT || 5000;
+const PORT = Number(process.env.PORT) || 4000;
+
+const allowedOrigins = [
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+    process.env.CLIENT_URL,
+    process.env.RENDER_EXTERNAL_URL
+].filter(Boolean);
 
 app.use(cors({
-    origin: "http://localhost:5173",
+    origin: (origin, callback) => {
+        if (!origin || allowedOrigins.includes(origin) || origin.endsWith('.onrender.com')) {
+            return callback(null, true);
+        }
+        return callback(new Error(`CORS blocked for origin: ${origin}`));
+    },
     methods: ["GET", "POST", "PUT", "DELETE"],
     credentials: true
 }));
@@ -26,11 +38,28 @@ app.use((req, res, next) => {
 });
 
 // Routes
+app.get('/health', (req, res) => {
+    res.status(200).json({ status: 'ok', port: PORT });
+});
+
 app.use('/api', tripRoutes);
 
-app.get('/', (req, res) => {
-    res.send('Trip Planner API is running');
-});
+const clientDistPath = path.join(__dirname, '..', 'client', 'dist');
+const clientIndexPath = path.join(clientDistPath, 'index.html');
+
+if (fs.existsSync(clientIndexPath)) {
+    app.use(express.static(clientDistPath));
+    app.get('*', (req, res, next) => {
+        if (req.path.startsWith('/api')) {
+            return next();
+        }
+        res.sendFile(clientIndexPath);
+    });
+} else {
+    app.get('/', (req, res) => {
+        res.send('Trip Planner API is running');
+    });
+}
 
 // Global Error Handler (must have 4 parameters for Express to recognize it)
 app.use((err, req, res, next) => {
@@ -50,8 +79,12 @@ app.use((err, req, res, next) => {
     }
 });
 
-app.listen(PORT,'0.0.0.0', () => {
-    console.log(`Server is running on port ${PORT}`);
-    console.log(`CORS enabled for: http://localhost:5173`);
+const server = app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Server is running on http://0.0.0.0:${PORT}`);
     console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
+});
+
+server.on('error', (err) => {
+    console.error(`Failed to bind server on port ${PORT}:`, err.message);
+    process.exit(1);
 });

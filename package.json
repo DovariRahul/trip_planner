@@ -3,8 +3,9 @@
     "version": "1.0.0",
     "description": "Root package to manage Trip Planner App",
     "scripts": {
-        "postinstall": "npm install --prefix server && npm install --prefix client",
-        "start": "concurrently \"npm start --prefix server\" \"npm run dev --prefix client\"",
+        "postinstall": "npm install --prefix server && npm install --prefix client --include=dev",
+        "build": "npm install --prefix server && npm install --prefix client --include=dev && npm run build --prefix client",
+        "start": "npm start --prefix server",
         "dev": "concurrently \"npm run dev --prefix server\" \"npm run dev --prefix client\""
     },
     "devDependencies": {
